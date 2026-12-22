@@ -4,25 +4,29 @@ WORKDIR /app
 
 RUN python -m venv venv
 ENV PATH="/app/venv/bin:$PATH"
-COPY . .
-RUN pip install -r requirements.txt --no-cache
-#RUN pip install --upgrade --upgrade-strategy <JUST_PACKAGE_NAMES> <JUST_PACKAGE_NAMES> <..> --no-cache
+COPY requirements.txt /app/requirements.txt
+RUN pip install --no-cache-dir -r /app/requirements.txt
+COPY app.py healthcheck.py /app/
+COPY static /app/static
+COPY templates /app/templates
+COPY fonts /app/fonts
 
 FROM cgr.dev/chainguard/python:latest
 
 WORKDIR /app
 ENV PATH="/app/venv/bin:$PATH"
 ENV PYTHONUNBUFFERED=1
+ENV DEBUG=False
+ENV PORT=5000
 
 COPY --from=dev /app/app.py /app/app.py
 COPY --from=dev /app/healthcheck.py /app/healthcheck.py
 COPY --from=dev /app/venv /app/venv
 COPY --from=dev /app/static /app/static
-# ENV STATIC_URL="https://my-bucket.s3.amazonaws.com/static/"
 COPY --from=dev /app/templates /app/templates
 COPY --from=dev /app/fonts /app/fonts
-# ENV FONTS_URL="https://my-bucket.s3.amazonaws.com/fonts/"
-COPY --from=dev /app/venv /app/venv
 
-ENTRYPOINT ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "1", "--threads", "1", "app:app"]
+EXPOSE 5000
+
+ENTRYPOINT ["gunicorn", "--worker-class", "gthread", "--workers", "1", "--threads", "4", "--timeout", "30", "--bind", "0.0.0.0:5000", "app:app"]
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD ["python3", "/app/healthcheck.py"]

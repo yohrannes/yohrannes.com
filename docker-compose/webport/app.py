@@ -1,37 +1,25 @@
-import flask
-from flask import Flask, abort, render_template, request, redirect, jsonify, render_template_string, send_from_directory
-import subprocess
+from flask import Flask, redirect, render_template
 import os
 
 from prometheus_flask_exporter import PrometheusMetrics
+from opentelemetry import trace
 from opentelemetry.instrumentation.flask import FlaskInstrumentor
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
 
-#Bucket integration
-#...
-#app = flask.Flask(__name__)
-#app.config["STATIC_URL"] = os.environ.get("STATIC_URL", "/static/")
-#...
+app = Flask(__name__)
+app.config["DEBUG"] = os.environ.get("DEBUG", "false").strip().lower() in ("1", "true", "yes")
 
-
-# Intern routes
-# Start flask
-app = flask.Flask(__name__)
-app.config["DEBUG"] = True
-
-# Start prometheus
 metrics = PrometheusMetrics(app)
 
-# Start opentelemetry
-trace_exporter = OTLPSpanExporter(endpoint="http://localhost:2525")
-provider = TracerProvider()
-processor = BatchSpanProcessor(trace_exporter)
-provider.add_span_processor(processor)
-
-# Flask instrumentation
-FlaskInstrumentor().instrument_app(app)
+otel_endpoint = os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT", "").strip()
+if otel_endpoint:
+    trace_exporter = OTLPSpanExporter(endpoint=otel_endpoint)
+    provider = TracerProvider()
+    provider.add_span_processor(BatchSpanProcessor(trace_exporter))
+    trace.set_tracer_provider(provider)
+    FlaskInstrumentor().instrument_app(app, tracer_provider=provider)
 
 @app.route('/pod-info')
 def get_server_info():
@@ -116,5 +104,8 @@ def episoden_redirect():
     return redirect('https://link-talk.episoden.com/t/08cfff80abfa4a')
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", debug=False, port="5000")
-#    app.run(host="0.0.0.0", debug=True, port="5000")
+    app.run(
+        host="0.0.0.0",
+        debug=app.config["DEBUG"],
+        port=int(os.environ.get("PORT", "5000")),
+    )

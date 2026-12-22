@@ -1,18 +1,22 @@
-import socket
+import os
 import sys
+import urllib.error
+import urllib.request
+
 
 def check_health():
+    port = os.environ.get("PORT", "5000")
+    url = f"http://127.0.0.1:{port}/pod-info"
     try:
-        # Try to connect to the service on port 5000
-        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        s.settimeout(5)
-        s.connect(('localhost', 5000))
-        s.close()
-    except Exception as e:
-        # If it fails, print the error and exit with code 1
-        print(f"Healthcheck failed: {e}")
+        with urllib.request.urlopen(url, timeout=4) as response:
+            if response.status != 200:
+                print(f"Healthcheck failed: unexpected HTTP status {response.status}")
+                sys.exit(1)
+    except (urllib.error.URLError, OSError) as exc:
+        print(f"Healthcheck failed: {exc}")
         sys.exit(1)
 
-# If everything is OK, exit with code 0
-check_health()
-sys.exit(0)
+
+if __name__ == "__main__":
+    check_health()
+    sys.exit(0)
