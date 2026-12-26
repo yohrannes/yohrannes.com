@@ -1,4 +1,4 @@
-FROM cgr.dev/chainguard/python:latest-dev AS dev
+FROM cgr.dev/chainguard/python:latest-dev@sha256:4c61dd87ad071360d0e20300b582792acdf241620ca7ff2e94d9906ef783fb98 AS dev
 LABEL maintainer="yohrannes@gmail.com"
 WORKDIR /app
 
@@ -11,7 +11,7 @@ COPY static /app/static
 COPY templates /app/templates
 COPY fonts /app/fonts
 
-FROM cgr.dev/chainguard/python:latest
+FROM cgr.dev/chainguard/python:latest@sha256:7a4e243d92ce8af16120ca813b7ce38df49cc2c1c1e90d7a605b32a7c12f9146
 
 WORKDIR /app
 ENV PATH="/app/venv/bin:$PATH"

@@ -80,6 +80,11 @@ services:
   nginx-exporter:
     image: lxid/nginx-vts-exporter:linux-arm64
     container_name: nginx-exporter
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
     environment:
       - NGINX_STATUS=http://nginx:9001/status/format/json
     depends_on:

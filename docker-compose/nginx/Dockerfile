@@ -1,4 +1,4 @@
-FROM alpine:3.19 AS build
+FROM alpine:3.19@sha256:6baf43584bcb78f2e5847d1de515f23499913ac9f12bdf834811a3145eb11ca1 AS build
 LABEL maintainer="yohrannes@gmail.com"
 RUN apk add --no-cache \
     git \
@@ -13,14 +13,14 @@ RUN apk add --no-cache \
     openssl-dev \
     ca-certificates \
     curl
-RUN git clone --depth 1 https://github.com/vozlt/nginx-module-vts.git /tmp/nginx-module-vts \
+RUN git clone --depth 1 --branch v0.2.7 https://github.com/vozlt/nginx-module-vts.git /tmp/nginx-module-vts \
     && curl -fsSL https://nginx.org/download/nginx-1.26.3.tar.gz -o /tmp/nginx.tar.gz \
     && cd /tmp && tar -xzf nginx.tar.gz \
     && cd /tmp/nginx-1.26.3 \
     && ./configure --prefix=/etc/nginx --add-module=/tmp/nginx-module-vts \
     && make -j"$(nproc)" && make install
 
-FROM alpine:3.19
+FROM alpine:3.19@sha256:6baf43584bcb78f2e5847d1de515f23499913ac9f12bdf834811a3145eb11ca1
 LABEL maintainer="yohrannes@gmail.com"
 RUN apk add --no-cache pcre zlib openssl
 
