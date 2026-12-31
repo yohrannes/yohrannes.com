@@ -10,6 +10,7 @@ from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExport
 
 app = Flask(__name__)
 app.config["DEBUG"] = os.environ.get("DEBUG", "false").strip().lower() in ("1", "true", "yes")
+app.config["STATIC_URL"] = os.environ.get("STATIC_URL", "/static/")
 
 metrics = PrometheusMetrics(app)
 
